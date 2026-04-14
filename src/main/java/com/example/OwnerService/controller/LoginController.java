@@ -1,0 +1,88 @@
+package com.example.OwnerService.controller;
+
+import com.example.OwnerService.models.Owner;
+import com.example.OwnerService.service.OwnerService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+import java.util.NoSuchElementException;
+
+@RestController
+@RequestMapping("/owner")
+public class LoginController {
+
+    private static final String SESSION_KEY = "ownerId";
+
+    private final OwnerService ownerService;
+
+    public LoginController(OwnerService ownerService) {
+        this.ownerService = ownerService;
+    }
+
+    // POST /owner/register
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@RequestBody Owner owner) {
+        try {
+            Owner saved = ownerService.register(owner);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Registration failed");
+        }
+    }
+
+    // GET /owner/handle-check?handle=
+    // Requires an owner session — prevents unauthenticated handle enumeration.
+    @GetMapping("/handle-check")
+    public ResponseEntity<?> handleCheck(@RequestParam String handle, HttpSession session) {
+        if (session.getAttribute(SESSION_KEY) == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(ownerService.isHandleTaken(handle));
+    }
+
+    // POST /owner/login
+    // Body: { "email": "...", "password": "..." }
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> body, HttpSession session) {
+        String email    = body.get("email");
+        String password = body.get("password");
+        if (email == null || password == null) {
+            return ResponseEntity.badRequest().body("email and password are required");
+        }
+        try {
+            Owner owner = ownerService.authenticateByEmail(email, password);
+            session.setAttribute(SESSION_KEY, owner.getId());
+            return ResponseEntity.ok(owner);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+        }
+    }
+
+    // GET /owner/session
+    @GetMapping("/session")
+    public ResponseEntity<?> session(HttpSession session) {
+        Integer ownerId = (Integer) session.getAttribute(SESSION_KEY);
+        if (ownerId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Not logged in");
+        }
+        try {
+            return ResponseEntity.ok(ownerService.getById(ownerId));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session expired");
+        }
+    }
+
+    // POST /owner/logout
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpSession session) {
+        session.invalidate();
+        return ResponseEntity.noContent().build();
+    }
+}
