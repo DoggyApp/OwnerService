@@ -2,6 +2,8 @@ package com.example.OwnerService.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -16,6 +18,7 @@ public class Event {
     @Column(name = "event_id")
     private int id;
 
+    @NotBlank(message = "Event title must not be blank")
     @Column(name = "event")
     private String event;
 
@@ -32,9 +35,11 @@ public class Event {
     @Column(name = "address")
     private String address;
 
+    @NotNull(message = "Start time is required")
     @Column(name = "start_time")
     private LocalDateTime startTime;
 
+    @NotNull(message = "End time is required")
     @Column(name = "end_time")
     private LocalDateTime endTime;
 
@@ -44,6 +49,7 @@ public class Event {
         joinColumns = @JoinColumn(name = "event_id"),
         inverseJoinColumns = @JoinColumn(name = "user_id")
     )
+    @JsonIgnoreProperties({"email", "organizationId", "organization", "password", "createdEvents"})
     private List<User> attendees = new ArrayList<>();
 
     @ManyToMany

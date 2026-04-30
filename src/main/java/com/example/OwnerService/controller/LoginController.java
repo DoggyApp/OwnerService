@@ -6,6 +6,9 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import java.util.stream.Collectors;
 
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -24,7 +27,7 @@ public class LoginController {
 
     // POST /owner/register
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody Owner owner) {
+    public ResponseEntity<?> register(@Valid @RequestBody Owner owner) {
         try {
             Owner saved = ownerService.register(owner);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
@@ -77,6 +80,15 @@ public class LoginController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Session expired");
         }
+    }
+
+    // Returns one validation error message per failed field as a comma-separated string.
+    @org.springframework.web.bind.annotation.ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<String> handleValidation(MethodArgumentNotValidException ex) {
+        String errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(e -> e.getField() + ": " + e.getDefaultMessage())
+            .collect(Collectors.joining(", "));
+        return ResponseEntity.badRequest().body(errors);
     }
 
     // POST /owner/logout

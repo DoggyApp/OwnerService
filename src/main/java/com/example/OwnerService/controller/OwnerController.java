@@ -7,7 +7,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/owner")
@@ -32,6 +36,26 @@ public class OwnerController {
             return ResponseEntity.ok(ownerService.update(ownerId, updates));
         } catch (NoSuchElementException e) {
             return ResponseEntity.notFound().build();
+        }
+    }
+
+    // PUT /owner/password
+    // Body: { "oldPassword": "...", "newPassword": "..." }
+    @PutMapping("/password")
+    public ResponseEntity<?> changePassword(@RequestBody Map<String, String> body, HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        String oldPassword = body.get("oldPassword");
+        String newPassword = body.get("newPassword");
+        if (oldPassword == null || newPassword == null)
+            return ResponseEntity.badRequest().body("oldPassword and newPassword are required");
+        try {
+            ownerService.changePassword(ownerId, oldPassword, newPassword);
+            return ResponseEntity.noContent().build();
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
@@ -65,7 +89,7 @@ public class OwnerController {
     // Params: bordetellaDate, rabiesDate (both optional, ISO date strings YYYY-MM-DD).
     // Session identifies the owner — dog is always created under the logged-in owner only.
     @PostMapping("/dog/add")
-    public ResponseEntity<?> addDog(@RequestBody Dog dog,
+    public ResponseEntity<?> addDog(@Valid @RequestBody Dog dog,
                                     @RequestParam(required = false) String bordetellaDate,
                                     @RequestParam(required = false) String rabiesDate,
                                     HttpSession session) {
@@ -92,7 +116,7 @@ public class OwnerController {
 
     // POST /owner/event/add
     @PostMapping("/event/add")
-    public ResponseEntity<?> createEvent(@RequestBody Event event, HttpSession session) {
+    public ResponseEntity<?> createEvent(@Valid @RequestBody Event event, HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
         try {
@@ -178,6 +202,18 @@ public class OwnerController {
             return ResponseEntity.notFound().build();
         } catch (SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
+    // GET /owner/event/{eventId}/users
+    // Returns the list of user (org employee) attendees for an event.
+    @GetMapping("/event/{eventId}/users")
+    public ResponseEntity<?> getUserAttendees(@PathVariable int eventId, HttpSession session) {
+        if (sessionId(session) == null) return unauthorized();
+        try {
+            return ResponseEntity.ok(ownerService.getUserAttendees(eventId));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
         }
     }
 
@@ -344,6 +380,48 @@ public class OwnerController {
         return ResponseEntity.ok(ownerService.getOrgMeanRating(orgId));
     }
 
+    // ── Reviews ───────────────────────────────────────────────────────────────
+
+    // GET /owner/org/{orgId}/reviews
+    @GetMapping("/org/{orgId}/reviews")
+    public ResponseEntity<?> getReviews(@PathVariable int orgId, HttpSession session) {
+        if (sessionId(session) == null) return unauthorized();
+        try {
+            return ResponseEntity.ok(ownerService.getReviewsByOrg(orgId));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    // POST /owner/org/{orgId}/review
+    // Body: { "rating": 1-5, "comment": "..." }
+    @PostMapping("/org/{orgId}/review")
+    public ResponseEntity<?> submitReview(@PathVariable int orgId,
+                                          @Valid @RequestBody Review review,
+                                          HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ownerService.submitReview(ownerId, orgId, review));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    // DELETE /owner/review/{reviewId}
+    @DeleteMapping("/review/{reviewId}")
+    public ResponseEntity<?> deleteReview(@PathVariable int reviewId, HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            ownerService.deleteReview(ownerId, reviewId);
+            return ResponseEntity.noContent().build();
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
     // ── Event Invitations ─────────────────────────────────────────────────────
 
     // POST /owner/event/{eventId}/invite/{friendId}
@@ -403,6 +481,39 @@ public class OwnerController {
         }
     }
 
+    // ── Registration Requests ─────────────────────────────────────────────────
+
+    // POST /owner/registration-request?dogId=&orgId=
+    // Ownership of dogId is verified against the session owner inside the service
+    // via verifyDogOwnership — a doctored dogId returns 403, not 404.
+    @PostMapping("/registration-request")
+    public ResponseEntity<?> sendRegistrationRequest(@RequestParam int dogId,
+                                                     @RequestParam int orgId,
+                                                     HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ownerService.sendRegistrationRequest(ownerId, dogId, orgId));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        } catch (SecurityException e) {
+            // dogId belongs to a different owner
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        } catch (IllegalStateException e) {
+            // duplicate request for the same dog + org
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    // GET /owner/registration-requests/sent
+    @GetMapping("/registration-requests/sent")
+    public ResponseEntity<?> getSentRegistrationRequests(HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        return ResponseEntity.ok(ownerService.getSentRegistrationRequests(ownerId));
+    }
+
     // ── Nearby ───────────────────────────────────────────────────────────────
 
     // GET /owner/nearby-orgs?lat=&lng=&miles=
@@ -423,6 +534,16 @@ public class OwnerController {
                                              HttpSession session) {
         if (sessionId(session) == null) return unauthorized();
         return ResponseEntity.ok(ownerService.getNearbyEvents(lat, lng, miles));
+    }
+
+    // ── Validation ───────────────────────────────────────────────────────────
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<String> handleValidation(MethodArgumentNotValidException ex) {
+        String errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(e -> e.getField() + ": " + e.getDefaultMessage())
+            .collect(Collectors.joining(", "));
+        return ResponseEntity.badRequest().body(errors);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

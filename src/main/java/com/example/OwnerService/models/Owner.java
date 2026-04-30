@@ -6,6 +6,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -20,30 +23,39 @@ public class Owner {
     @Column(name = "owner_id")
     private int id;
 
+    @NotBlank
     @Column(name = "first_name")
     private String firstName;
 
+    @NotBlank
     @Column(name = "last_name")
     private String lastName;
 
+    @NotBlank
     @Column(name = "handle", unique = true)
     private String handle;
 
     @Email
+    @NotBlank
     @Column(name = "email", unique = true)
     private String email;
 
+    @NotBlank
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(length = 100)
     private String password;
 
-    @Column(name = "phone_number")
+    @NotBlank
     @ValidPhone(region = "US")
+    @Column(name = "phone_number")
     private String phoneNumber;
 
+    @NotBlank
     @Column(name = "address")
     private String address;
 
+    @NotNull
+    @Past
     @Column(name = "birthday")
     private LocalDate birthday;
 
@@ -64,7 +76,7 @@ public class Owner {
         }
     }
 
-    @OneToMany(mappedBy = "owner", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonIgnoreProperties({"owner"})
     private List<Dog> dogs = new ArrayList<>();
 

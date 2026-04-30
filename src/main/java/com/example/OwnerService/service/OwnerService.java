@@ -26,9 +26,11 @@ public class OwnerService {
     private final OrganizationRepo organizationRepo;
     private final ReviewRepo reviewRepo;
     private final FriendRequestRepo friendRequestRepo;
+    private final RegistrationRequestRepo registrationRequestRepo;
     private final ServiceRepo serviceRepo;
     private final EventInvitationRepo invitationRepo;
     private final LocationRepo locationRepo;
+    private final UserRepo userRepo;
     private final BCryptPasswordEncoder passwordEncoder;
 
     public OwnerService(OwnerRepo ownerRepo, DogRepo dogRepo,
@@ -36,8 +38,10 @@ public class OwnerService {
                         LikeRepo likeRepo, VaccineRepo vaccineRepo,
                         EventRepo eventRepo, OrganizationRepo organizationRepo,
                         ReviewRepo reviewRepo, FriendRequestRepo friendRequestRepo,
+                        RegistrationRequestRepo registrationRequestRepo,
                         ServiceRepo serviceRepo, EventInvitationRepo invitationRepo,
-                        LocationRepo locationRepo, BCryptPasswordEncoder passwordEncoder) {
+                        LocationRepo locationRepo, UserRepo userRepo,
+                        BCryptPasswordEncoder passwordEncoder) {
         this.ownerRepo = ownerRepo;
         this.dogRepo = dogRepo;
         this.noteRepo = noteRepo;
@@ -48,9 +52,11 @@ public class OwnerService {
         this.organizationRepo = organizationRepo;
         this.reviewRepo = reviewRepo;
         this.friendRequestRepo = friendRequestRepo;
+        this.registrationRequestRepo = registrationRequestRepo;
         this.serviceRepo = serviceRepo;
         this.invitationRepo = invitationRepo;
         this.locationRepo = locationRepo;
+        this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -109,8 +115,17 @@ public class OwnerService {
         if (updates.getPhoneNumber() != null) owner.setPhoneNumber(updates.getPhoneNumber());
         if (updates.getAddress() != null)     owner.setAddress(updates.getAddress());
         if (updates.getBirthday() != null)    owner.setBirthday(updates.getBirthday());
-        if (!isBlank(updates.getPassword()))  owner.setPassword(passwordEncoder.encode(updates.getPassword()));
         return ownerRepo.save(owner);
+    }
+
+    @Transactional
+    public void changePassword(int id, String oldPassword, String newPassword) {
+        if (isBlank(newPassword)) throw new IllegalArgumentException("New password is required");
+        Owner owner = getById(id);
+        if (!passwordEncoder.matches(oldPassword, owner.getPassword()))
+            throw new SecurityException("Current password is incorrect");
+        owner.setPassword(passwordEncoder.encode(newPassword));
+        ownerRepo.save(owner);
     }
 
     // ── Search ────────────────────────────────────────────────────────────────
@@ -228,6 +243,7 @@ public class OwnerService {
 
     // ── Vaccines ──────────────────────────────────────────────────────────────
 
+    @Transactional(readOnly = true)
     public List<Vaccine> getVaccines(int ownerId, int dogId) {
         verifyDogOwnership(ownerId, dogId);
         return vaccineRepo.findByDogId(dogId);
@@ -313,6 +329,9 @@ public class OwnerService {
 
     // Returns only events where this owner is attending or is the creator.
     // Owners cannot see other owners' events.
+    // Collections are force-initialized here because open-in-view=false means the
+    // Hibernate session closes before Jackson serializes the response.
+    @Transactional(readOnly = true)
     public List<Event> getOwnEvents(int ownerId) {
         List<Event> asAttendee = eventRepo.findByOwnerAttendeeId(ownerId);
         List<Event> asCreator  = eventRepo.findByOwnerCreatorId(ownerId);
@@ -320,6 +339,11 @@ public class OwnerService {
         List<Event> all   = new ArrayList<>();
         for (Event e : asAttendee) { if (seen.add(e.getId())) all.add(e); }
         for (Event e : asCreator)  { if (seen.add(e.getId())) all.add(e); }
+        all.forEach(e -> {
+            e.getAttendees().size();
+            e.getOwnerAttendees().size();
+            e.getDogs().size();
+        });
         return all;
     }
 
@@ -353,7 +377,6 @@ public class OwnerService {
         eventRepo.delete(event);
     }
 
-    @Transactional
     private void attendEvent(int ownerId, int eventId) {
         Owner owner = getById(ownerId);
         Event event = eventRepo.findById(eventId)
@@ -405,6 +428,15 @@ public class OwnerService {
             throw new SecurityException("You can only remove your own dogs from an event");
         event.getDogs().removeIf(d -> d.getId() == dogId);
         eventRepo.save(event);
+    }
+
+    // ── User Attendees ────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<User> getUserAttendees(int eventId) {
+        Event event = eventRepo.findById(eventId)
+            .orElseThrow(() -> new NoSuchElementException("Event not found"));
+        return event.getAttendees();
     }
 
     // ── Friends ───────────────────────────────────────────────────────────────
@@ -497,7 +529,6 @@ public class OwnerService {
         friendRequestRepo.save(req);
     }
 
-    @Transactional
     private void addFriend(int ownerId, int friendId) {
         Owner owner  = getById(ownerId);
         Owner friend = getById(friendId);
@@ -556,12 +587,14 @@ public class OwnerService {
             .stream().map(OrgPublicDto::from).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<com.example.OwnerService.models.Service> getOrgServices(int orgId) {
         if (!organizationRepo.existsById(orgId))
             throw new NoSuchElementException("Organization not found");
         return serviceRepo.findByOrganizationId(orgId);
     }
 
+    @Transactional(readOnly = true)
     public Double getOrgMeanRating(int orgId) {
         List<Review> reviews = reviewRepo.findByOrganizationId(orgId);
         if (reviews.isEmpty()) return null;
@@ -571,12 +604,28 @@ public class OwnerService {
 
     // ── Reviews ───────────────────────────────────────────────────────────────
 
+    @Transactional(readOnly = true)
+    public List<Review> getReviewsByOrg(int orgId) {
+        if (!organizationRepo.existsById(orgId))
+            throw new NoSuchElementException("Organization not found");
+        return reviewRepo.findByOrganizationId(orgId);
+    }
+
     @Transactional
-    public Review submitReview(int orgId, Review review) {
+    public Review submitReview(int ownerId, int orgId, Review review) {
+        Owner owner = getById(ownerId);
         Organization org = organizationRepo.findById(orgId)
             .orElseThrow(() -> new NoSuchElementException("Organization not found"));
+        review.setOwner(owner);
         review.setOrganization(org);
         return reviewRepo.save(review);
+    }
+
+    @Transactional
+    public void deleteReview(int ownerId, int reviewId) {
+        Review review = reviewRepo.findByIdAndOwnerId(reviewId, ownerId)
+            .orElseThrow(() -> new SecurityException("Review not found or does not belong to you"));
+        reviewRepo.delete(review);
     }
 
     // ── Event Invitations ─────────────────────────────────────────────────────
@@ -647,19 +696,41 @@ public class OwnerService {
     @Transactional(readOnly = true)
     public List<OrgPublicDto> getNearbyOrganizations(double lat, double lng, double miles) {
         List<Location> nearby = locationRepo.findWithinMiles(lat, lng, miles);
-        Set<Integer> orgIds = nearby.stream()
-            .map(Location::getOrgId)
-            .collect(Collectors.toSet());
-        return orgIds.stream()
-            .map(id -> organizationRepo.findById(id).orElse(null))
-            .filter(Objects::nonNull)
+        Map<Integer, Organization> seen = new LinkedHashMap<>();
+        for (Location loc : nearby) {
+            Organization org = loc.getOrganization();
+            if (org != null) seen.putIfAbsent(org.getId(), org);
+        }
+        return seen.values().stream()
             .map(OrgPublicDto::from)
             .collect(Collectors.toList());
     }
 
     // Returns onsite events whose room's location is within :miles.
+    @Transactional(readOnly = true)
     public List<Event> getNearbyEvents(double lat, double lng, double miles) {
         return eventRepo.findWithinMiles(lat, lng, miles);
+    }
+
+    // ── Registration Requests ─────────────────────────────────────────────────
+
+    @Transactional
+    public RegistrationRequest sendRegistrationRequest(int ownerId, int dogId, int orgId) {
+        Dog dog = verifyDogOwnership(ownerId, dogId);
+        if (registrationRequestRepo.existsByDogIdAndOrganizationId(dogId, orgId))
+            throw new IllegalStateException("Registration request already exists for this dog and organization");
+        Organization org = organizationRepo.findById(orgId)
+            .orElseThrow(() -> new NoSuchElementException("Organization not found"));
+        Owner owner = getById(ownerId);
+        RegistrationRequest req = new RegistrationRequest();
+        req.setOwner(owner);
+        req.setDog(dog);
+        req.setOrganization(org);
+        return registrationRequestRepo.save(req);
+    }
+
+    public List<RegistrationRequest> getSentRegistrationRequests(int ownerId) {
+        return registrationRequestRepo.findByOwnerId(ownerId);
     }
 
     // ── Utility ───────────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ package com.example.OwnerService.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "likes")
@@ -12,6 +13,7 @@ public class Like {
     @Column(name = "like_id")
     private int id;
 
+    @NotBlank(message = "Like text must not be blank")
     @Column(name = "like_text")
     private String like;
 

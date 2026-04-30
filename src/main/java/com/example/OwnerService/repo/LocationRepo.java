@@ -10,7 +10,7 @@ import java.util.List;
 
 @Repository
 public interface LocationRepo extends JpaRepository<Location, Integer> {
-    List<Location> findByOrgId(int orgId);
+    List<Location> findByOrganizationId(int orgId);
 
     // Returns all locations within :miles of (:lat, :lng) using the Haversine formula.
     // 3958.8 = Earth's mean radius in miles.

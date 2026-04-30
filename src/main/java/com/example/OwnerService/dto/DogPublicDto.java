@@ -12,7 +12,7 @@ public class DogPublicDto {
     private int id;
     private String name;
     private String breed;
-    private int age;
+    private String age;
     private int weight;
     private String image;
     private List<Alert> alerts;
@@ -36,7 +36,7 @@ public class DogPublicDto {
     public int getId()              { return id; }
     public String getName()         { return name; }
     public String getBreed()        { return breed; }
-    public int getAge()             { return age; }
+    public String getAge()             { return age; }
     public int getWeight()          { return weight; }
     public String getImage()        { return image; }
     public List<Alert> getAlerts()  { return alerts; }

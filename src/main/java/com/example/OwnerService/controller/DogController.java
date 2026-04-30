@@ -3,9 +3,12 @@ package com.example.OwnerService.controller;
 import com.example.OwnerService.models.*;
 import com.example.OwnerService.service.OwnerService;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import java.util.stream.Collectors;
 
 import java.time.LocalDate;
 import java.util.Map;
@@ -68,7 +71,7 @@ public class DogController {
     // POST /owner/dog/{dogId}/note
     @PostMapping("/{dogId}/note")
     public ResponseEntity<?> addNote(@PathVariable int dogId,
-                                     @RequestBody Note body,
+                                     @Valid @RequestBody Note body,
                                      HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
@@ -86,7 +89,7 @@ public class DogController {
     @PutMapping("/{dogId}/note/{noteId}")
     public ResponseEntity<?> updateNote(@PathVariable int dogId,
                                         @PathVariable int noteId,
-                                        @RequestBody Note body,
+                                        @Valid @RequestBody Note body,
                                         HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
@@ -121,7 +124,7 @@ public class DogController {
     // POST /owner/dog/{dogId}/alert
     @PostMapping("/{dogId}/alert")
     public ResponseEntity<?> addAlert(@PathVariable int dogId,
-                                      @RequestBody Alert body,
+                                      @Valid @RequestBody Alert body,
                                       HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
@@ -139,7 +142,7 @@ public class DogController {
     @PutMapping("/{dogId}/alert/{alertId}")
     public ResponseEntity<?> updateAlert(@PathVariable int dogId,
                                          @PathVariable int alertId,
-                                         @RequestBody Alert body,
+                                         @Valid @RequestBody Alert body,
                                          HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
@@ -174,7 +177,7 @@ public class DogController {
     // POST /owner/dog/{dogId}/like
     @PostMapping("/{dogId}/like")
     public ResponseEntity<?> addLike(@PathVariable int dogId,
-                                     @RequestBody Like body,
+                                     @Valid @RequestBody Like body,
                                      HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
@@ -192,7 +195,7 @@ public class DogController {
     @PutMapping("/{dogId}/like/{likeId}")
     public ResponseEntity<?> updateLike(@PathVariable int dogId,
                                         @PathVariable int likeId,
-                                        @RequestBody Like body,
+                                        @Valid @RequestBody Like body,
                                         HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
@@ -312,6 +315,16 @@ public class DogController {
         } catch (SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
         }
+    }
+
+    // ── Validation ───────────────────────────────────────────────────────────
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<String> handleValidation(MethodArgumentNotValidException ex) {
+        String errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(e -> e.getField() + ": " + e.getDefaultMessage())
+            .collect(Collectors.joining(", "));
+        return ResponseEntity.badRequest().body(errors);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
