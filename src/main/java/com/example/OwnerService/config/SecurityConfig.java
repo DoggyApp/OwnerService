@@ -40,7 +40,7 @@ public class SecurityConfig {
             // requires an authenticated session — Spring returns 401 automatically
             // before the request reaches a controller.
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/owner/register", "/owner/login").permitAll()
+                .requestMatchers("/actuator/health", "/owner/register", "/owner/login", "/owner/handle-check").permitAll()
                 .anyRequest().authenticated()
             )
 
