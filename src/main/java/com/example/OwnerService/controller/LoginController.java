@@ -30,7 +30,13 @@ public class LoginController {
     public ResponseEntity<?> register(@Valid @RequestBody Owner owner) {
         try {
             Owner saved = ownerService.register(owner);
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id",        saved.getId(),
+                "handle",    saved.getHandle(),
+                "email",     saved.getEmail(),
+                "firstName", saved.getFirstName(),
+                "lastName",  saved.getLastName()
+            ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (IllegalStateException e) {
