@@ -41,12 +41,8 @@ public class LoginController {
     }
 
     // GET /owner/handle-check?handle=
-    // Requires an owner session — prevents unauthenticated handle enumeration.
     @GetMapping("/handle-check")
-    public ResponseEntity<?> handleCheck(@RequestParam String handle, HttpSession session) {
-        if (session.getAttribute(SESSION_KEY) == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+    public ResponseEntity<?> handleCheck(@RequestParam String handle) {
         return ResponseEntity.ok(ownerService.isHandleTaken(handle));
     }
 
