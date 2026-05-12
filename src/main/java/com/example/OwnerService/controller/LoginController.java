@@ -5,9 +5,14 @@ import com.example.OwnerService.service.OwnerService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 import java.util.Map;
@@ -64,6 +69,16 @@ public class LoginController {
         try {
             Owner owner = ownerService.authenticateByEmail(email, password);
             session.setAttribute(SESSION_KEY, owner.getId());
+
+            // Establish a Spring Security authentication so anyRequest().authenticated() passes
+            // for all protected endpoints after login.
+            UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(email, null, Collections.emptyList());
+            SecurityContext sc = SecurityContextHolder.createEmptyContext();
+            sc.setAuthentication(auth);
+            SecurityContextHolder.setContext(sc);
+            session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, sc);
+
             return ResponseEntity.ok(owner);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
