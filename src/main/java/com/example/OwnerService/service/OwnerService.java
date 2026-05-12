@@ -72,6 +72,8 @@ public class OwnerService {
         if (isBlank(owner.getPhoneNumber())) throw new IllegalArgumentException("Phone number is required");
         if (isBlank(owner.getAddress()))     throw new IllegalArgumentException("Address is required");
         if (owner.getBirthday() == null)     throw new IllegalArgumentException("Birthday is required");
+        if (owner.getLatitude() == null)     throw new IllegalArgumentException("Latitude is required");
+        if (owner.getLongitude() == null)    throw new IllegalArgumentException("Longitude is required");
 
         if (ownerRepo.existsByHandle(owner.getHandle()))
             throw new IllegalStateException("Handle already taken");
