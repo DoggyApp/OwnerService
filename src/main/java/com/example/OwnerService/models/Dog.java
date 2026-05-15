@@ -49,15 +49,19 @@ public class Dog {
     @JsonIgnoreProperties({"dogs", "friends", "favoriteOrganizations", "hibernateLazyInitializer"})
     private Owner owner;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "dog", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Alert> alerts = new ArrayList<>();
 
+    @JsonIgnore
     @OneToMany(mappedBy = "dog", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Like> likes = new ArrayList<>();
 
+    @JsonIgnore
     @OneToMany(mappedBy = "dog", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Note> notes = new ArrayList<>();
 
+    @JsonIgnore
     @OneToMany(mappedBy = "dog", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Vaccine> vaccines = new ArrayList<>();
 
@@ -96,7 +100,4 @@ public class Dog {
     public void setWeight(int weight)        { this.weight = weight; }
     public void setImage(String image)       { this.image = image; }
     public void setOwner(Owner owner)        { this.owner = owner; }
-    public void setAlerts(List<Alert> alerts)   { this.alerts = alerts; }
-    public void setLikes(List<Like> likes)      { this.likes = likes; }
-    public void setNotes(List<Note> notes)      { this.notes = notes; }
 }

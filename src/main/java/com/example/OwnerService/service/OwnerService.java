@@ -1,5 +1,6 @@
 package com.example.OwnerService.service;
 
+import com.example.OwnerService.dto.DogPublicDto;
 import com.example.OwnerService.dto.EventPublicDto;
 import com.example.OwnerService.dto.OrgPublicDto;
 import com.example.OwnerService.dto.OwnerPublicDto;
@@ -157,9 +158,13 @@ public class OwnerService {
         return dogRepo.findByOwnerId(ownerId);
     }
 
-    // Returns a single dog, verified to belong to the session owner.
-    public Dog getDogForOwner(int ownerId, int dogId) {
-        return verifyDogOwnership(ownerId, dogId);
+    @Transactional(readOnly = true)
+    public DogPublicDto getDogForOwner(int ownerId, int dogId) {
+        Dog dog = verifyDogOwnership(ownerId, dogId);
+        dog.getAlerts().size();
+        dog.getLikes().size();
+        dog.getNotes().size();
+        return DogPublicDto.from(dog);
     }
 
     // Deletes a dog and all its cascaded data (notes, alerts, likes, vaccines).
@@ -324,12 +329,7 @@ public class OwnerService {
             v.setDog(dog);
         }
 
-        Dog saved = dogRepo.save(dog);
-
-        saved.setAlerts(new ArrayList<>());
-        saved.setLikes(new ArrayList<>());
-        saved.setNotes(new ArrayList<>());
-        return saved;
+        return dogRepo.save(dog);
     }
 
     // ── Events ────────────────────────────────────────────────────────────────

@@ -84,6 +84,14 @@ public class OwnerController {
         return ResponseEntity.ok(ownerService.getDogsByOwner(ownerId));
     }
 
+    // GET /owner/dog/{dogId}
+    @GetMapping("/dog/{dogId}")
+    public ResponseEntity<?> getDog(@PathVariable int dogId, HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        return ResponseEntity.ok(ownerService.getDogForOwner(ownerId, dogId));
+    }
+
     // POST /owner/dog/add
     // Body: Dog fields plus an optional vaccines array, each with name and vaccinatedDate.
     // Expiration dates are computed server-side from the StandardVaccine enum.
