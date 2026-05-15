@@ -96,4 +96,7 @@ public class Dog {
     public void setWeight(int weight)        { this.weight = weight; }
     public void setImage(String image)       { this.image = image; }
     public void setOwner(Owner owner)        { this.owner = owner; }
+    public void setAlerts(List<Alert> alerts)   { this.alerts = alerts; }
+    public void setLikes(List<Like> likes)      { this.likes = likes; }
+    public void setNotes(List<Note> notes)      { this.notes = notes; }
 }

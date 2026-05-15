@@ -319,18 +319,17 @@ public class OwnerService {
         Owner owner = getById(ownerId);
         dog.setOwner(owner);
 
-        List<Vaccine> incoming = new ArrayList<>(dog.getVaccines());
-        dog.getVaccines().clear();
-        Dog saved = dogRepo.save(dog);
-
-        for (Vaccine v : incoming) {
-            if (v.getVaccinatedDate() == null) continue;
-            v.applyStandardExpiration();
-            v.setDog(saved);
-            saved.getVaccines().add(v);
+        for (Vaccine v : dog.getVaccines()) {
+            if (v.getVaccinatedDate() != null) v.applyStandardExpiration();
+            v.setDog(dog);
         }
 
-        return dogRepo.save(saved);
+        Dog saved = dogRepo.save(dog);
+
+        saved.setAlerts(new ArrayList<>());
+        saved.setLikes(new ArrayList<>());
+        saved.setNotes(new ArrayList<>());
+        return saved;
     }
 
     // ── Events ────────────────────────────────────────────────────────────────
