@@ -164,6 +164,7 @@ public class OwnerService {
         dog.getAlerts().size();
         dog.getLikes().size();
         dog.getNotes().size();
+        dog.getVaccines().size();
         return DogPublicDto.from(dog);
     }
 
