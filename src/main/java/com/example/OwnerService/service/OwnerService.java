@@ -1,5 +1,6 @@
 package com.example.OwnerService.service;
 
+import com.example.OwnerService.dto.EventPublicDto;
 import com.example.OwnerService.dto.OrgPublicDto;
 import com.example.OwnerService.dto.OwnerPublicDto;
 import com.example.OwnerService.models.*;
@@ -88,20 +89,29 @@ public class OwnerService {
         return ownerRepo.existsByHandle(handle);
     }
 
+    @Transactional(readOnly = true)
     public Owner authenticateByEmail(String email, String rawPassword) {
         Owner owner = ownerRepo.findByEmail(email)
             .orElseThrow(() -> new NoSuchElementException("Invalid credentials"));
         if (!passwordEncoder.matches(rawPassword, owner.getPassword())) {
             throw new SecurityException("Invalid credentials");
         }
+        owner.getDogs().size();
+        owner.getFriends().size();
+        owner.getFavoriteOrganizations().size();
         return owner;
     }
 
     // ── Profile ───────────────────────────────────────────────────────────────
 
+    @Transactional(readOnly = true)
     public Owner getById(int id) {
-        return ownerRepo.findById(id)
+        Owner owner = ownerRepo.findById(id)
             .orElseThrow(() -> new NoSuchElementException("Owner not found"));
+        owner.getDogs().size();
+        owner.getFriends().size();
+        owner.getFavoriteOrganizations().size();
+        return owner;
     }
 
     @Transactional
@@ -330,11 +340,10 @@ public class OwnerService {
     // ── Events ────────────────────────────────────────────────────────────────
 
     // Returns only events where this owner is attending or is the creator.
-    // Owners cannot see other owners' events.
-    // Collections are force-initialized here because open-in-view=false means the
-    // Hibernate session closes before Jackson serializes the response.
+    // Collections are force-initialized inside the transaction so the DTO
+    // mapper can access them before the Hibernate session closes.
     @Transactional(readOnly = true)
-    public List<Event> getOwnEvents(int ownerId) {
+    public List<EventPublicDto> getOwnEvents(int ownerId) {
         List<Event> asAttendee = eventRepo.findByOwnerAttendeeId(ownerId);
         List<Event> asCreator  = eventRepo.findByOwnerCreatorId(ownerId);
         Set<Integer> seen = new HashSet<>();
@@ -346,7 +355,7 @@ public class OwnerService {
             e.getOwnerAttendees().size();
             e.getDogs().size();
         });
-        return all;
+        return all.stream().map(EventPublicDto::from).collect(Collectors.toList());
     }
 
     @Transactional
@@ -710,8 +719,14 @@ public class OwnerService {
 
     // Returns onsite events whose room's location is within :miles.
     @Transactional(readOnly = true)
-    public List<Event> getNearbyEvents(double lat, double lng, double miles) {
-        return eventRepo.findWithinMiles(lat, lng, miles);
+    public List<EventPublicDto> getNearbyEvents(double lat, double lng, double miles) {
+        List<Event> events = eventRepo.findWithinMiles(lat, lng, miles);
+        events.forEach(e -> {
+            e.getAttendees().size();
+            e.getOwnerAttendees().size();
+            e.getDogs().size();
+        });
+        return events.stream().map(EventPublicDto::from).collect(Collectors.toList());
     }
 
     // ── Registration Requests ─────────────────────────────────────────────────

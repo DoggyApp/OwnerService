@@ -19,6 +19,7 @@ public class DogPublicDto {
     private List<Like> likes;
     private List<Note> notes;
 
+    // Friend view: full dog profile including private alerts, likes, and notes.
     public static DogPublicDto from(Dog dog) {
         DogPublicDto dto = new DogPublicDto();
         dto.id     = dog.getId();
@@ -30,6 +31,18 @@ public class DogPublicDto {
         dto.alerts = dog.getAlerts();
         dto.likes  = dog.getLikes();
         dto.notes  = dog.getNotes();
+        return dto;
+    }
+
+    // Event view: public identity only — alerts, likes, and notes are private.
+    public static DogPublicDto forEvent(Dog dog) {
+        DogPublicDto dto = new DogPublicDto();
+        dto.id     = dog.getId();
+        dto.name   = dog.getName();
+        dto.breed  = dog.getBreed();
+        dto.age    = dog.getAge();
+        dto.weight = dog.getWeight();
+        dto.image  = dog.getImage();
         return dto;
     }
 
