@@ -42,4 +42,17 @@ public class Vaccine {
     public void setExpirationDate(LocalDate date)     { this.expirationDate = date; }
     public void setStandard(Boolean standard)         { this.standard = standard; }
     public void setDog(Dog dog)                       { this.dog = dog; }
+
+    // Matches this vaccine's name against the StandardVaccine enum and sets
+    // expirationDate and standard flag accordingly. No-op if no match is found.
+    public void applyStandardExpiration() {
+        if (this.name == null || this.vaccinatedDate == null) return;
+        for (StandardVaccine sv : StandardVaccine.values()) {
+            if (sv.displayName.equalsIgnoreCase(this.name)) {
+                this.expirationDate = this.vaccinatedDate.plusYears(sv.expiresInYears);
+                this.standard = true;
+                return;
+            }
+        }
+    }
 }

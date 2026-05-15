@@ -312,26 +312,22 @@ public class OwnerService {
         return dog;
     }
 
-    // Creates a dog under the session owner, optionally seeding Bordetella and Rabies vaccines.
+    // Creates a dog under the session owner. Vaccines arrive inline in the dog body;
+    // each one calls applyStandardExpiration() to set its expiration from the enum.
     @Transactional
-    public Dog addDog(int ownerId, Dog dog, String bordetellaDate, String rabiesDate) {
+    public Dog addDog(int ownerId, Dog dog) {
         Owner owner = getById(ownerId);
         dog.setOwner(owner);
+
+        List<Vaccine> incoming = new ArrayList<>(dog.getVaccines());
+        dog.getVaccines().clear();
         Dog saved = dogRepo.save(dog);
 
-        if (!isBlank(bordetellaDate)) {
-            Vaccine bordetella = new Vaccine();
-            bordetella.setName("Bordetella");
-            bordetella.setVaccinatedDate(LocalDate.parse(bordetellaDate));
-            bordetella.setDog(saved);
-            saved.getVaccines().add(bordetella);
-        }
-        if (!isBlank(rabiesDate)) {
-            Vaccine rabies = new Vaccine();
-            rabies.setName("Rabies");
-            rabies.setVaccinatedDate(LocalDate.parse(rabiesDate));
-            rabies.setDog(saved);
-            saved.getVaccines().add(rabies);
+        for (Vaccine v : incoming) {
+            if (v.getVaccinatedDate() == null) continue;
+            v.applyStandardExpiration();
+            v.setDog(saved);
+            saved.getVaccines().add(v);
         }
 
         return dogRepo.save(saved);

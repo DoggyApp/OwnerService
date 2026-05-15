@@ -85,19 +85,16 @@ public class OwnerController {
     }
 
     // POST /owner/dog/add
-    // Body: Dog fields (name, breed, age, weight, image).
-    // Params: bordetellaDate, rabiesDate (both optional, ISO date strings YYYY-MM-DD).
+    // Body: Dog fields plus an optional vaccines array, each with name and vaccinatedDate.
+    // Expiration dates are computed server-side from the StandardVaccine enum.
     // Session identifies the owner — dog is always created under the logged-in owner only.
     @PostMapping("/dog/add")
-    public ResponseEntity<?> addDog(@Valid @RequestBody Dog dog,
-                                    @RequestParam(required = false) String bordetellaDate,
-                                    @RequestParam(required = false) String rabiesDate,
-                                    HttpSession session) {
+    public ResponseEntity<?> addDog(@Valid @RequestBody Dog dog, HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
         try {
             return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ownerService.addDog(ownerId, dog, bordetellaDate, rabiesDate));
+                .body(ownerService.addDog(ownerId, dog));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
