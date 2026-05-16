@@ -1,5 +1,6 @@
 package com.example.OwnerService.controller;
 
+import com.example.OwnerService.dto.DogPublicDto;
 import com.example.OwnerService.models.*;
 import com.example.OwnerService.service.OwnerService;
 import jakarta.servlet.http.HttpSession;
@@ -63,6 +64,23 @@ public class DogController {
             return ResponseEntity.notFound().build();
         } catch (SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
+    // POST /owner/dog/add
+    // Body: Dog fields plus an optional vaccines array, each with name and vaccinatedDate.
+    // Expiration dates are computed server-side from the StandardVaccine enum.
+    // Session identifies the owner — dog is always created under the logged-in owner only.
+    @PostMapping("/add")
+    public ResponseEntity<?> addDog(@Valid @RequestBody Dog dog, HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            Dog saved = ownerService.addDog(ownerId, dog);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(DogPublicDto.forEvent(saved));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 

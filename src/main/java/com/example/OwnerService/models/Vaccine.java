@@ -46,7 +46,10 @@ public class Vaccine {
     // Matches this vaccine's name against the StandardVaccine enum and sets
     // expirationDate and standard flag accordingly. No-op if no match is found.
     public void applyStandardExpiration() {
-        if (this.name == null || this.vaccinatedDate == null) return;
+        if (this.name == null || this.vaccinatedDate == null) {
+            this.standard = false;
+            return;
+        }
         for (StandardVaccine sv : StandardVaccine.values()) {
             if (sv.displayName.equalsIgnoreCase(this.name)) {
                 this.expirationDate = this.vaccinatedDate.plusYears(sv.expiresInYears);
@@ -54,5 +57,6 @@ public class Vaccine {
                 return;
             }
         }
+        this.standard = false;
     }
 }

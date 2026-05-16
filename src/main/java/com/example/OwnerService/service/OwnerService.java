@@ -293,6 +293,7 @@ public class OwnerService {
     @Transactional
     public Vaccine addCustomVaccine(int ownerId, int dogId, Vaccine incoming) {
         Dog dog = verifyDogOwnership(ownerId, dogId);
+        incoming.applyStandardExpiration();
         incoming.setDog(dog);
         return vaccineRepo.save(incoming);
     }

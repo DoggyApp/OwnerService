@@ -1,5 +1,6 @@
 package com.example.OwnerService.controller;
 
+import com.example.OwnerService.dto.DogPublicDto;
 import com.example.OwnerService.models.*;
 import com.example.OwnerService.service.OwnerService;
 import jakarta.servlet.http.HttpSession;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
@@ -81,31 +83,11 @@ public class OwnerController {
     public ResponseEntity<?> getDogs(HttpSession session) {
         Integer ownerId = sessionId(session);
         if (ownerId == null) return unauthorized();
-        return ResponseEntity.ok(ownerService.getDogsByOwner(ownerId));
-    }
-
-    // GET /owner/dog/{dogId}
-    @GetMapping("/dog/{dogId}")
-    public ResponseEntity<?> getDog(@PathVariable int dogId, HttpSession session) {
-        Integer ownerId = sessionId(session);
-        if (ownerId == null) return unauthorized();
-        return ResponseEntity.ok(ownerService.getDogForOwner(ownerId, dogId));
-    }
-
-    // POST /owner/dog/add
-    // Body: Dog fields plus an optional vaccines array, each with name and vaccinatedDate.
-    // Expiration dates are computed server-side from the StandardVaccine enum.
-    // Session identifies the owner — dog is always created under the logged-in owner only.
-    @PostMapping("/dog/add")
-    public ResponseEntity<?> addDog(@Valid @RequestBody Dog dog, HttpSession session) {
-        Integer ownerId = sessionId(session);
-        if (ownerId == null) return unauthorized();
-        try {
-            return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ownerService.addDog(ownerId, dog));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        List<DogPublicDto> dogs = ownerService.getDogsByOwner(ownerId)
+            .stream()
+            .map(DogPublicDto::forEvent)
+            .collect(Collectors.toList());
+        return ResponseEntity.ok(dogs);
     }
 
     // ── Events ───────────────────────────────────────────────────────────────
