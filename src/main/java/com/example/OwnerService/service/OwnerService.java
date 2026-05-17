@@ -348,7 +348,7 @@ public class OwnerService {
         for (Event e : asAttendee) { if (seen.add(e.getId())) all.add(e); }
         for (Event e : asCreator)  { if (seen.add(e.getId())) all.add(e); }
         all.forEach(e -> {
-            e.getAttendees().size();
+            e.getUserAttendees().size();
             e.getOwnerAttendees().size();
             e.getDogs().size();
         });
@@ -444,7 +444,7 @@ public class OwnerService {
     public List<User> getUserAttendees(int eventId) {
         Event event = eventRepo.findById(eventId)
             .orElseThrow(() -> new NoSuchElementException("Event not found"));
-        return event.getAttendees();
+        return event.getUserAttendees();
     }
 
     // ── Friends ───────────────────────────────────────────────────────────────
@@ -719,7 +719,7 @@ public class OwnerService {
     public List<EventPublicDto> getNearbyEvents(double lat, double lng, double miles) {
         List<Event> events = eventRepo.findWithinMiles(lat, lng, miles);
         events.forEach(e -> {
-            e.getAttendees().size();
+            e.getUserAttendees().size();
             e.getOwnerAttendees().size();
             e.getDogs().size();
         });

@@ -18,7 +18,7 @@ public class EventInvitation {
     @NotNull(message = "Event is required")
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "event_id")
-    @JsonIgnoreProperties({"attendees", "ownerAttendees", "dogs", "creator", "ownerCreator", "room"})
+    @JsonIgnoreProperties({"userAttendees", "ownerAttendees", "dogs", "creator", "ownerCreator", "room"})
     private Event event;
 
     @NotNull(message = "Sender is required")
