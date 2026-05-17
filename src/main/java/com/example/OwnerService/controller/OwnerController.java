@@ -101,6 +101,20 @@ public class OwnerController {
         return ResponseEntity.ok(ownerService.getOwnEvents(ownerId));
     }
 
+    // GET /owner/event/dog/{dogId}
+    @GetMapping("/event/dog/{dogId}")
+    public ResponseEntity<?> getEventsByDog(@PathVariable int dogId, HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            return ResponseEntity.ok(ownerService.getEventsByDog(ownerId, dogId));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
     // POST /owner/event/add
     @PostMapping("/event/add")
     public ResponseEntity<?> createEvent(@Valid @RequestBody Event event, HttpSession session) {

@@ -17,6 +17,9 @@ public interface EventRepo extends JpaRepository<Event, Integer> {
     @Query("SELECT e FROM Event e WHERE e.ownerCreator.id = :ownerId")
     List<Event> findByOwnerCreatorId(@Param("ownerId") int ownerId);
 
+    @Query("SELECT e FROM Event e JOIN e.dogs d WHERE d.id = :dogId")
+    List<Event> findByDogId(@Param("dogId") int dogId);
+
     // Returns onsite events (with a room/location) within :miles of (:lat, :lng).
     @Query(value = """
         SELECT DISTINCT e.* FROM events e

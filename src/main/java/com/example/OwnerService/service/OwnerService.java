@@ -355,6 +355,18 @@ public class OwnerService {
         return all.stream().map(EventPublicDto::from).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public List<EventPublicDto> getEventsByDog(int ownerId, int dogId) {
+        verifyDogOwnership(ownerId, dogId);
+        List<Event> events = eventRepo.findByDogId(dogId);
+        events.forEach(e -> {
+            e.getUserAttendees().size();
+            e.getOwnerAttendees().size();
+            e.getDogs().size();
+        });
+        return events.stream().map(EventPublicDto::from).collect(Collectors.toList());
+    }
+
     @Transactional
     public Event createEvent(Event event, int ownerId) {
         Owner owner = getById(ownerId);
