@@ -17,7 +17,7 @@ public class EventPublicDto {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private RoomSummary room;
-    private OwnerPublicDto ownerCreator;
+    private EventCreatorDto ownerCreator;
     private List<OwnerPublicDto> ownerAttendees;
     private List<UserSummary> userAttendees;
     private List<DogPublicDto> dogs;
@@ -37,7 +37,7 @@ public class EventPublicDto {
         }
 
         dto.ownerCreator   = e.getOwnerCreator() != null
-                               ? OwnerPublicDto.forSearch(e.getOwnerCreator()) : null;
+                               ? EventCreatorDto.from(e.getOwnerCreator()) : null;
         dto.ownerAttendees = e.getOwnerAttendees().stream()
                                .map(OwnerPublicDto::forSearch)
                                .collect(Collectors.toList());
@@ -115,7 +115,7 @@ public class EventPublicDto {
     public LocalDateTime getStartTime()             { return startTime; }
     public LocalDateTime getEndTime()               { return endTime; }
     public RoomSummary getRoom()                    { return room; }
-    public OwnerPublicDto getOwnerCreator()         { return ownerCreator; }
+    public EventCreatorDto getOwnerCreator()         { return ownerCreator; }
     public List<OwnerPublicDto> getOwnerAttendees() { return ownerAttendees; }
     public List<UserSummary> getUserAttendees()     { return userAttendees; }
     public List<DogPublicDto> getDogs()             { return dogs; }
