@@ -229,6 +229,14 @@ public class OwnerController {
         return ResponseEntity.ok(ownerService.getFriendsScrubbed(ownerId));
     }
 
+    // GET /owner/friends/search?q={query}
+    @GetMapping("/friends/search")
+    public ResponseEntity<?> searchFriends(@RequestParam String q, HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        return ResponseEntity.ok(ownerService.searchFriends(ownerId, q));
+    }
+
     // DELETE /owner/friend/{handle}
     @DeleteMapping("/friend/{handle}")
     public ResponseEntity<?> removeFriend(@PathVariable String handle, HttpSession session) {

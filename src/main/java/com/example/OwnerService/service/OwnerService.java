@@ -471,6 +471,12 @@ public class OwnerService {
             .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public List<OwnerPublicDto> searchFriends(int ownerId, String query) {
+        return ownerRepo.searchFriendsByName(ownerId, query)
+                .stream().map(OwnerPublicDto::forSearch).collect(Collectors.toList());
+    }
+
     @Transactional
     public void removeFriend(int ownerId, int friendId) {
         Owner owner  = getById(ownerId);
