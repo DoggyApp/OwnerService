@@ -490,6 +490,48 @@ public class OwnerController {
         }
     }
 
+    // GET /owner/event/{eventId}/invitations  (host sees all pending invitations they sent)
+    @GetMapping("/event/{eventId}/invitations")
+    public ResponseEntity<?> getEventInvitations(@PathVariable int eventId, HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        return ResponseEntity.ok(ownerService.getEventInvitations(ownerId, eventId));
+    }
+
+    // DELETE /owner/event/{eventId}/invitation/{invitationId}  (host cancels a sent invitation)
+    @DeleteMapping("/event/{eventId}/invitation/{invitationId}")
+    public ResponseEntity<?> cancelEventInvitation(@PathVariable int eventId,
+                                                   @PathVariable int invitationId,
+                                                   HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            ownerService.cancelEventInvitation(ownerId, invitationId);
+            return ResponseEntity.noContent().build();
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
+    // DELETE /owner/event/{eventId}/attendee/{attendeeId}  (host removes an owner attendee)
+    @DeleteMapping("/event/{eventId}/attendee/{attendeeId}")
+    public ResponseEntity<?> removeOwnerAttendee(@PathVariable int eventId,
+                                                 @PathVariable int attendeeId,
+                                                 HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            ownerService.removeOwnerAttendeeFromEvent(ownerId, eventId, attendeeId);
+            return ResponseEntity.noContent().build();
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
     // ── Registration Requests ─────────────────────────────────────────────────
 
     // POST /owner/registration-request?dogId=&orgId=

@@ -716,6 +716,33 @@ public class OwnerService {
         invitationRepo.delete(invitation);
     }
 
+    // All pending invitations sent by this owner for a specific event (host view).
+    @Transactional(readOnly = true)
+    public List<EventInvitation> getEventInvitations(int senderId, int eventId) {
+        return invitationRepo.findByEventIdAndSenderId(eventId, senderId);
+    }
+
+    // Host cancels an invitation they sent.
+    @Transactional
+    public void cancelEventInvitation(int senderId, int invitationId) {
+        EventInvitation invitation = invitationRepo.findById(invitationId)
+            .orElseThrow(() -> new NoSuchElementException("Invitation not found"));
+        if (invitation.getSender().getId() != senderId)
+            throw new SecurityException("Not your invitation");
+        invitationRepo.delete(invitation);
+    }
+
+    // Host removes an owner attendee from their event.
+    @Transactional
+    public void removeOwnerAttendeeFromEvent(int creatorId, int eventId, int attendeeId) {
+        Event event = eventRepo.findById(eventId)
+            .orElseThrow(() -> new NoSuchElementException("Event not found"));
+        if (event.getOwnerCreator() == null || event.getOwnerCreator().getId() != creatorId)
+            throw new SecurityException("Only the creator can remove attendees");
+        event.getOwnerAttendees().removeIf(o -> o.getId() == attendeeId);
+        eventRepo.save(event);
+    }
+
     // ── Nearby ────────────────────────────────────────────────────────────────
 
     // Returns distinct orgs that have at least one location within :miles of (:lat, :lng).
