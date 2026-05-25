@@ -375,7 +375,7 @@ public class OwnerService {
     }
 
     @Transactional
-    public Event editEvent(int eventId, int ownerId, Event updates) {
+    public EventPublicDto editEvent(int eventId, int ownerId, Event updates) {
         Event event = eventRepo.findById(eventId)
             .orElseThrow(() -> new NoSuchElementException("Event not found"));
         if (event.getOwnerCreator() == null || event.getOwnerCreator().getId() != ownerId)
@@ -385,7 +385,11 @@ public class OwnerService {
         if (updates.getStartTime() != null)   event.setStartTime(updates.getStartTime());
         if (updates.getEndTime() != null)     event.setEndTime(updates.getEndTime());
         if (updates.getAddress() != null)     event.setAddress(updates.getAddress());
-        return eventRepo.save(event);
+        eventRepo.save(event);
+        event.getUserAttendees().size();
+        event.getOwnerAttendees().size();
+        event.getDogs().size();
+        return EventPublicDto.from(event);
     }
 
     @Transactional
