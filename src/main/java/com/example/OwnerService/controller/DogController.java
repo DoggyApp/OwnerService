@@ -52,6 +52,22 @@ public class DogController {
         }
     }
 
+    // PUT /owner/dog/{id}
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateDog(@PathVariable int id,
+                                       @RequestBody Dog updates,
+                                       HttpSession session) {
+        Integer ownerId = sessionId(session);
+        if (ownerId == null) return unauthorized();
+        try {
+            return ResponseEntity.ok(ownerService.updateDog(ownerId, id, updates));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
     // DELETE /owner/dog/{id}
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteDog(@PathVariable int id, HttpSession session) {

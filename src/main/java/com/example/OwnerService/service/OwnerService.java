@@ -168,6 +168,22 @@ public class OwnerService {
         return DogPublicDto.from(dog);
     }
 
+    @Transactional
+    public DogPublicDto updateDog(int ownerId, int dogId, Dog updates) {
+        Dog dog = verifyDogOwnership(ownerId, dogId);
+        if (updates.getName() != null)     dog.setName(updates.getName());
+        if (updates.getBreed() != null)    dog.setBreed(updates.getBreed());
+        if (updates.getBirthday() != null) dog.setBirthday(updates.getBirthday());
+        if (updates.getWeight() != 0)      dog.setWeight(updates.getWeight());
+        if (updates.getImage() != null)    dog.setImage(updates.getImage());
+        dogRepo.save(dog);
+        dog.getAlerts().size();
+        dog.getLikes().size();
+        dog.getNotes().size();
+        dog.getVaccines().size();
+        return DogPublicDto.from(dog);
+    }
+
     // Deletes a dog and all its cascaded data (notes, alerts, likes, vaccines).
     @Transactional
     public void deleteDog(int ownerId, int dogId) {

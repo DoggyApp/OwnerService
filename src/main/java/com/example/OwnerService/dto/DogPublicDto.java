@@ -14,6 +14,7 @@ public class DogPublicDto {
     private int id;
     private String name;
     private String breed;
+    private String birthday;
     private String age;
     private int weight;
     private String image;
@@ -28,6 +29,7 @@ public class DogPublicDto {
         dto.id       = dog.getId();
         dto.name     = dog.getName();
         dto.breed    = dog.getBreed();
+        dto.birthday = dog.getBirthday() != null ? dog.getBirthday().toString() : null;
         dto.age      = dog.getAge();
         dto.weight   = dog.getWeight();
         dto.image    = dog.getImage();
@@ -53,6 +55,7 @@ public class DogPublicDto {
     public int getId()                   { return id; }
     public String getName()              { return name; }
     public String getBreed()             { return breed; }
+    public String getBirthday()          { return birthday; }
     public String getAge()               { return age; }
     public int getWeight()               { return weight; }
     public String getImage()             { return image; }
