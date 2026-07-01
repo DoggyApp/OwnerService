@@ -49,13 +49,15 @@ build-and-push:
 
 deploy:
   stage: deploy
-  image: alpine/k8s:1.29.4
+  image: alpine/k8s:1.36.0
   tags:
     - k8s
   environment:
     name: production
   script:
-    - aws eks update-kubeconfig --region $AWS_REGION --name $CLUSTER_NAME
+    # - aws eks update-kubeconfig --region $AWS_REGION --name $CLUSTER_NAME
+    - echo "KUBECONFIG=$KUBECONFIG"
+    - kubectl config view || echo "no config found"
     - sed -i "s|IMAGE_PLACEHOLDER|$IMAGE_NAME:$DOCKER_TAG|g" k8s/deployment.yaml
     - kubectl apply -f k8s/deployment.yaml
     - kubectl rollout status deployment/$DEPLOYMENT_NAME -n default --timeout=300s
